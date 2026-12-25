@@ -34,6 +34,34 @@ an `agent` flag, and the commented model call inside it shows the shape. Put
 yours there, run with `--agent`, and the same expectations now score your agent
 instead of the data set.
 
+## Run a model as an agent: `agent_eval.py`
+
+`agent_eval.py` gives a model each question and one tool, `http_get`, which can read
+only the pinned hosts below. The model chooses its own requests, ends with an
+`ANSWER:` line, and the script scores that answer against the pack and prints a
+table by provider and by difficulty. Python 3.9 or later, standard library only.
+
+    git clone https://github.com/driftwork-llc/sandboxapis-examples && cd sandboxapis-examples
+    python3 evals/agent_eval.py --dry-run
+    ANTHROPIC_API_KEY=sk-ant-... python3 evals/agent_eval.py
+
+`--dry-run` needs no model key: a stand-in for the model asks for each item's
+recorded requests through the same `http_get` tool and answers with the value at
+the recorded path, so it checks the loop, the tool and the scorer, and should
+score 53 of 53 with 12 SandboxAPIs requests.
+
+The model call is the one function `call_model()`. It calls the Anthropic Messages
+API; `EVAL_MODEL` picks the model (default `claude-sonnet-5-5`), and another
+provider goes in that function behind `EVAL_PROVIDER`. `--ids a,b` or `--limit N`
+runs a subset, and `--questions` also reads the Hugging Face JSONL rows. An agent
+choosing its own requests makes more than 12 of them; set `SANDBOXAPIS_API_KEY`
+(free at sandboxapis.dev/login) for 600 an hour instead of 60.
+
+Two scores are printed. `exact` is the `ANSWER:` text exactly as the key holds it.
+`normalised` ignores case, surrounding quotes and a trailing full stop, reads
+`yes`/`no` as booleans and compares timestamps as instants, so
+`2026-06-19T16:21:17Z` matches `2026-06-19T16:21:17.000+0000`.
+
 ## What is in it
 
 | service | items | host |
@@ -61,7 +89,7 @@ describe the same items. Run them from the repository root with Node 22.
 
 | target | command | writes | per-line shape |
 | --- | --- | --- | --- |
-| Hugging Face | `node evals/huggingface/export-hf.mjs` | `evals/huggingface/data/train.jsonl` | `id`, `provider`, `question`, `expected`, `request_url`, `request_method`, `tool_calls`, `difficulty`, `guarded_by`, `pin_host` |
+| Hugging Face | `node evals/huggingface/export-hf.mjs` | `evals/huggingface/data/train.jsonl` | `id`, `provider`, `question`, `expected`, `request_url`, `request_method`, `tool_calls`, `difficulty`, `guarded_by`, `pin_host`, then (since 2026-12-25) `providers`, `base_urls`, `expected_answer`, `answer_type`, `match`, `answer_path`, `request_paths`, `request_bodies`, `pack_version` |
 | LangSmith | `node evals/export-langsmith.mjs` | `evals/exports/langsmith.jsonl` | `{"inputs": {...}, "outputs": {...}, "metadata": {...}}` |
 | Braintrust | `node evals/export-braintrust.mjs` | `evals/exports/braintrust.jsonl` | `{"id", "input", "expected", "metadata", "tags"}` |
 
@@ -78,7 +106,9 @@ anything. Both vendor exports take an output path as their one argument.
 also updates the card's row count. `expected` and `tool_calls` are JSON-encoded
 strings there, because `expected.value` is a string on some rows, an integer on
 others and a boolean on one, and the Arrow tables `datasets` loads need one type
-per column. `json.loads(row["expected"])` gives `{"path", "match", "value"}`.
+per column. `json.loads(row["expected"])` gives `{"path", "match", "value"}`. The nine columns after `pin_host` restate the same key as plain
+columns (`expected_answer` is the value as text, read by `answer_type`); the first ten keep
+the names and meaning they were published with, so existing readers are unaffected.
 
 **LangSmith.** Each line is one example. `inputs` holds the question and the
 reference tool calls, `outputs` holds the answer with how to compare it

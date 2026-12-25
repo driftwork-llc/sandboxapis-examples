@@ -1,6 +1,6 @@
 # SandboxAPIs examples
 
-Testing an agent that reads GitHub, Jira or Slack means keeping a test account alive, seeding it with data that looks nothing like production, and watching the suite flake when somebody changes it. SandboxAPIs replaces that with read-only, API-compatible replicas of 21 developer and SaaS APIs, all preloaded with one simulated engineering company whose references resolve across every provider. Point your client's base URL at us and your read code works unchanged, with no signup and no seed scripts.
+Testing an agent that reads GitHub, Jira or Slack means keeping a test account alive, seeding it with data that looks nothing like production, and watching the suite flake when somebody changes it. SandboxAPIs replaces that with read-only, API-compatible replicas of 37 developer and SaaS APIs, all preloaded with one simulated engineering company whose references resolve across every provider. Point your client's base URL at us and your read code works unchanged, with no signup and no seed scripts.
 
 This repository holds the runnable parts: an answer-key eval pack, three agent tutorials you can execute, and the MCP server's install recipes. The service itself lives at [sandboxapis.dev](https://sandboxapis.dev).
 
@@ -123,6 +123,14 @@ pip install requests && python3 run.py
 ```
 
 A full run makes 12 requests, which fits inside the anonymous hourly budget. Both harnesses read the answer straight out of the response, which scores the data set. The `answer()` function in each is the one place to change: put your model call there, run with `--agent`, and the same expectations now score your agent instead.
+
+To score a model acting as an agent, with one HTTP tool and no dependencies:
+
+```bash
+git clone https://github.com/driftwork-llc/sandboxapis-examples && cd sandboxapis-examples
+python3 evals/agent_eval.py --dry-run                     # no model key: proves the tool and scorer
+ANTHROPIC_API_KEY=sk-ant-... python3 evals/agent_eval.py  # EVAL_MODEL defaults to claude-sonnet-5-5
+```
 
 Each item carries `guarded_by`, naming the test that would fail if the answer changed. Those tests live in the SandboxAPIs engine repository, which is private; the citation is there so you can see that every answer is pinned by a test rather than typed from memory.
 
