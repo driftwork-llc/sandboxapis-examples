@@ -41,6 +41,11 @@ only the pinned hosts below. The model chooses its own requests, ends with an
 `ANSWER:` line, and the script scores that answer against the pack and prints a
 table by provider and by difficulty. Python 3.9 or later, standard library only.
 
+Each question is sent with one added line saying which form the answer key holds
+(true or false, one whole number, or one value copied from an API response), because
+several questions read as yes/no while the key holds the value that settles them. A
+model that uses all its turns is asked once for its best answer from what it has read.
+
     git clone https://github.com/driftwork-llc/sandboxapis-examples && cd sandboxapis-examples
     python3 evals/agent_eval.py --dry-run
     ANTHROPIC_API_KEY=sk-ant-... python3 evals/agent_eval.py

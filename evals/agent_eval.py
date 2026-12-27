@@ -19,6 +19,7 @@ Environment:
 """
 import argparse
 import datetime
+import http.client
 import json
 import os
 import re
@@ -129,6 +130,9 @@ class SandboxHTTP:
         return self.fetch("POST" if body else "GET", url, body)
 
     def fetch(self, method, url, body):
+        # A model often writes a search URL with a raw space in it. Encode what a URL may
+        # not carry and leave existing %-escapes alone, so the request is still sent.
+        url = urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]")
         key = (method, url, body)
         if key not in self.cache:
             headers = {"User-Agent": USER_AGENT, "Accept": "application/json", **self.auth}
@@ -141,6 +145,8 @@ class SandboxHTTP:
                     self.cache[key] = res.read().decode()
             except urllib.error.HTTPError as err:  # not cached: a 429 may clear later
                 return "HTTP %d: %s" % (err.code, err.read().decode(errors="replace")[:2000])
+            except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as err:
+                return "error: request not sent or not answered: %s" % err  # the model can retry
         return self.cache[key]
 
 
@@ -220,7 +226,17 @@ def at(doc, path):  # a dotted path: numbers index arrays, "" is the whole docum
 
 def run_agent(question, http, base_urls, model):
     system = SYSTEM.format(hosts="\n".join("- " + u for u in base_urls))
-    messages = [{"role": "user", "content": question["question"]}]
+    ask = question["question"]
+    # The answer key holds one API value per question, and many questions read as yes/no
+    # ("is this a real branch?" wants the branch name). Say which form the key holds.
+    if isinstance(question["value"], bool):
+        ask += "\n\nThe ANSWER line must be true or false, as the API field that answers this reports it."
+    elif isinstance(question["value"], int):
+        ask += "\n\nThe ANSWER line must be one whole number and nothing else."
+    else:
+        ask += ("\n\nThe ANSWER line must be one value copied from an API response (a name, key, id, title, "
+                "SHA or timestamp) and nothing else: not yes/no, not true/false, no explanation.")
+    messages = [{"role": "user", "content": ask}]
     text = ""
     for _ in range(MAX_TURNS):
         content, calls, text = model(system, messages, [TOOL])
@@ -234,7 +250,10 @@ def run_agent(question, http, base_urls, model):
                 out = out[:MAX_TOOL_CHARS] + "\n[truncated at %d characters; narrow the request]" % MAX_TOOL_CHARS
             results.append({"type": "tool_result", "tool_use_id": call["id"], "content": out})
         messages.append({"role": "user", "content": results})
-    return text
+    # Out of turns with requests still open: ask once for the answer from what it has read.
+    messages[-1]["content"].append({"type": "text", "text": "You are out of tool calls. Do not call the tool again. "
+                                    "Reply now with your best ANSWER line from what you have read."})
+    return model(system, messages, [TOOL])[2]
 
 
 # ---------------------------------------------------------------- scoring
