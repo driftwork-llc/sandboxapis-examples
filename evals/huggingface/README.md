@@ -60,7 +60,7 @@ dataset_info:
     dtype: string
   splits:
   - name: train
-    num_bytes: 65946
+    num_bytes: 66014
     num_examples: 53
 ---
 

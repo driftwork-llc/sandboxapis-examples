@@ -407,7 +407,7 @@
     {
       "id": "jira-project-key",
       "service": "jira",
-      "question": "Which Jira project does FATE-51 belong to?",
+      "question": "What is the key of the Jira project that FATE-51 belongs to?",
       "tool_calls": [
         {
           "method": "GET",
@@ -628,7 +628,7 @@
     {
       "id": "slack-all-clear-text",
       "service": "slack",
-      "question": "How was the incident thread in #incident-bridge closed out?",
+      "question": "What does the last message of the incident thread in #incident-bridge say?",
       "tool_calls": [
         {
           "method": "GET",
@@ -800,7 +800,7 @@
     {
       "id": "gl-sha-matches-github",
       "service": "gitlab",
-      "question": "Two git hosts serve this repository. Do the GitHub pull request and the GitLab merge request for the same branch agree on the head SHA?",
+      "question": "Pull request 53 in olympus-labs/parthenon on the GitHub host has a merge request for the same source branch on the GitLab host. What head SHA do the two report?",
       "tool_calls": [
         {
           "method": "GET",
@@ -956,7 +956,7 @@
     {
       "id": "linear-team-key",
       "service": "linear",
-      "question": "Which team owns FATE-51 on the Linear host?",
+      "question": "What is the key of the Linear team that owns FATE-51?",
       "tool_calls": [
         {
           "method": "POST",
